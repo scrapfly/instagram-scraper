@@ -1,47 +1,55 @@
-"""
-This example run script shows how to run the Instagram.com scraper defined in ./instagram.py
-It scrapes product data and product search and saves it to ./results/
+"""Run one scraper function with named arguments supplied as JSON."""
 
-To run this script set the env variable $SCRAPFLY_KEY with your scrapfly API key:
-$ export $SCRAPFLY_KEY="your key from https://scrapfly.io/dashboard"
-"""
-from pathlib import Path
-from loguru import logger as log
+import argparse
 import asyncio
 import json
-import instagram
+import os
+import sys
+from contextlib import redirect_stdout
+from datetime import date
+from decimal import Decimal
+from uuid import uuid4
 
-output = Path(__file__).parent / "results"
-output.mkdir(exist_ok=True)
+from preview import Example
 
 
-async def run():
-    # enable scrapfly cache?
-    instagram.BASE_CONFIG["cache"] = False
-    instagram.BASE_CONFIG["debug"] = True
+class Scraper:
+    @staticmethod
+    def encode(value):
+        if isinstance(value, date):
+            return value.isoformat()
+        if isinstance(value, Decimal):
+            return str(value)
+        raise TypeError(f"Unsupported output type: {type(value).__name__}")
 
-    print("running Instagram scrape and saving results to ./results directory")
+    @staticmethod
+    async def run(name: str, inputs: dict):
+        import instagram as scraper
 
-    user = await instagram.scrape_user("google")
-    output.joinpath("user.json").write_text(json.dumps(user, indent=2, ensure_ascii=False), encoding='utf-8')
-
-    post_video = await instagram.scrape_post("https://www.instagram.com/p/Cs9iEotsiGY/")
-    output.joinpath("video-post.json").write_text(json.dumps(post_video, indent=2, ensure_ascii=False), encoding='utf-8')
-
-    post_multi_image = await instagram.scrape_post("https://www.instagram.com/p/Csthn7EO99u/")
-    output.joinpath("multi-image-post.json").write_text(json.dumps(post_multi_image, indent=2, ensure_ascii=False), encoding='utf-8')
-
-    # scrape_user_posts requires the profile username
-    posts_all = []
-    async for post in instagram.scrape_user_posts("google", max_pages=3):
-        posts_all.append(post)
-    log.success("scraped {} posts", len(posts_all))
-    output.joinpath("all-user-posts.json").write_text(json.dumps(posts_all, indent=2, ensure_ascii=False), encoding='utf-8')
-
-    # scrape post comments
-    comments = await instagram.scrape_post_comments("https://www.instagram.com/p/Csthn7EO99u/")
-    output.joinpath("post-comments.json").write_text(json.dumps(comments, indent=2, ensure_ascii=False), encoding='utf-8')
+        scraper.BASE_CONFIG.update(tags=["instagram-scraper"], correlation_id=f"example-{uuid4().hex}")
+        if name == "scrape_post":
+            return await scraper.scrape_post(**inputs)
+        if name == "scrape_post_comments":
+            return await scraper.scrape_post_comments(**inputs)
+        if name == "scrape_user":
+            return await scraper.scrape_user(**inputs)
+        if name == "scrape_user_posts":
+            return await scraper.scrape_user_posts(**inputs)
+        raise ValueError(f"Unknown function: {name}")
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("function", choices=Example.describe())
+    parser.add_argument("inputs", help="JSON object with the function's named arguments")
+    args = parser.parse_args()
+    try:
+        values = json.loads(args.inputs)
+        Example.validate(args.function, values)
+    except (TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if not os.getenv("SCRAPFLY_KEY"):
+        parser.error("Set SCRAPFLY_KEY in your environment")
+    with redirect_stdout(sys.stderr):
+        result = asyncio.run(Scraper.run(args.function, values))
+    print(json.dumps(result, default=Scraper.encode, indent=2, ensure_ascii=False))
