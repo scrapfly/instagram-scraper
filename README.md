@@ -9,7 +9,7 @@
 
 Have a post shortcode? Pass it to `scrape_post`. For comments, use the full post URL with `scrape_post_comments`. You can also list posts by username.
 
-[Guide](https://scrapfly.io/blog/posts/how-to-scrape-instagram) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/instagram-scraper.md)
+[Extracted fields](#extracted-fields) · [Guide](https://scrapfly.io/blog/posts/how-to-scrape-instagram) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/instagram-scraper.md)
 
 ## Choose a function
 
@@ -34,6 +34,126 @@ poetry run python run.py scrape_post '{"url_or_shortcode": "URL_OR_SHORTCODE"}'
 The command prints JSON to standard output. Add `> result.json` to save it. A single call can fetch multiple pages and use [API credits](https://scrapfly.io/pricing). Only request data you have permission to access.
 
 If the command reports a missing argument, check the required inputs above. To test the launcher without sending requests, run `python -m unittest -v test_preview`.
+
+## Extracted fields
+
+Each JSON Schema lists common fields. A page may omit some of them.
+
+### `scrape_post`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "shortcode": {"type": "string"},
+    "src": {"type": "string"},
+    "src_attached": {"type": "array", "items": {"type": "string"}},
+    "likes": {"type": "integer"},
+    "taken_at": {"type": "integer"},
+    "comments_count": {"type": "integer"},
+    "captions": {"type": "array", "items": {"type": "string"}},
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "text": {"type": "string"},
+          "owner": {"type": "string"},
+          "created_at": {"type": "integer"}
+        }
+      }
+    }
+  }
+}
+```
+
+<details>
+<summary><code>scrape_post_comments</code> · id, text, created_at, owner</summary>
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {"type": "string"},
+      "text": {"type": "string"},
+      "created_at": {"type": "integer"},
+      "owner": {"type": "string"},
+      "owner_id": {"type": "string"},
+      "owner_verified": {"type": "boolean"},
+      "likes": {"type": "integer"}
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><code>scrape_user</code> · name, username, id, bio</summary>
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {"type": "string"},
+    "username": {"type": "string"},
+    "id": {"type": "string"},
+    "bio": {"type": "string"},
+    "followers": {"type": "integer"},
+    "follows": {"type": "integer"},
+    "is_private": {"type": "boolean"},
+    "is_verified": {"type": "boolean"},
+    "is_memorialized": {"type": "boolean"},
+    "pronouns": {"type": ["array", "null"]},
+    "account_badges": {"type": ["array", "null"]},
+    "threads_handle": {"type": ["string", "null"]},
+    "profile_image": {"type": "string"},
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "cover_image": {"type": "string"}
+        }
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><code>scrape_user_posts</code> · id, shortcode, url, media_type</summary>
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {"type": "string"},
+      "shortcode": {"type": "string"},
+      "url": {"type": "string"},
+      "media_type": {"type": "integer"},
+      "product_type": {"type": "string"},
+      "caption": {"type": ["string", "null"]},
+      "src": {"type": "string"},
+      "owner": {"type": "string"},
+      "owner_id": {"type": "string"},
+      "carousel_media_count": {"type": ["integer", "null"]}
+    }
+  }
+}
+```
+
+</details>
 
 ## Source
 
