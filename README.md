@@ -49,9 +49,9 @@ Each JSON Schema lists common fields. A page may omit some of them.
     "shortcode": {"type": "string"},
     "src": {"type": "string"},
     "src_attached": {"type": "array", "items": {"type": "string"}},
-    "likes": {"type": "integer"},
-    "taken_at": {"type": "integer"},
-    "comments_count": {"type": "integer"},
+    "likes": {"type": ["integer", "null"]},
+    "taken_at": {"type": ["integer", "null"]},
+    "comments_count": {"type": ["integer", "null"]},
     "captions": {"type": "array", "items": {"type": "string"}},
     "comments": {
       "type": "array",
@@ -61,7 +61,7 @@ Each JSON Schema lists common fields. A page may omit some of them.
           "id": {"type": "string"},
           "text": {"type": "string"},
           "owner": {"type": "string"},
-          "created_at": {"type": "integer"}
+          "created_at": {"type": ["integer", "null"]}
         }
       }
     }
@@ -139,14 +139,14 @@ Each JSON Schema lists common fields. A page may omit some of them.
     "type": "object",
     "properties": {
       "id": {"type": "string"},
-      "shortcode": {"type": "string"},
+      "shortcode": {"type": ["string", "null"]},
       "url": {"type": "string"},
-      "media_type": {"type": "integer"},
-      "product_type": {"type": "string"},
+      "media_type": {"type": ["integer", "null"]},
+      "product_type": {"type": ["string", "null"]},
       "caption": {"type": ["string", "null"]},
       "src": {"type": "string"},
-      "owner": {"type": "string"},
-      "owner_id": {"type": "string"},
+      "owner": {"type": ["string", "null"]},
+      "owner_id": {"type": ["string", "null"]},
       "carousel_media_count": {"type": ["integer", "null"]}
     }
   }
